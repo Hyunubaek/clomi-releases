@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>클로미 - 화면 아래에서 지내는 Windows용 화분 비서</title>
+<meta name="description" content="화면 아래에서 지내는 Windows용 화분 비서 클로미. 일정 알림, 알람, 메모, 파일·PDF 정리, PC 정리. AI 서비스 연결 없음.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--paper:#fbfaf7;--ink:#1b1b1d;--mute:#6b6b70;--line:#ebe8e1;--acc:#e0592a;--accl:#fdeee6;--leaf:#58b04a;--leafd:#3a8a35;--mint:#e6f4ee;--sun:#ffd23f;--pad:clamp(20px,6vw,96px);--vh:100vh}
+@supports(height:100svh){:root{--vh:100svh}}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Pretendard,"Pretendard Variable","Malgun Gothic",system-ui,sans-serif;font-size:17px;line-height:1.6;-webkit-text-size-adjust:100%;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;z-index:60;background:#fff;padding:8px 12px}.skip:focus{left:12px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block;pointer-events:none}
+code,.mono{font-family:ui-monospace,Consolas,"D2Coding",monospace;font-size:.92em}
+/* 앱 로고 표기: guide.html·settings.html·tools.html 의 .brand 규칙 그대로 */
+.brand{font-weight:700;letter-spacing:0;white-space:nowrap}
+.brand sup{font-size:.68em;font-weight:700;color:var(--acc);line-height:0;vertical-align:baseline;position:relative;top:-.6em;margin-left:.06em}
+
+/* 0 첫 로고 */
+.intro{display:none}
+.js .intro{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;background:var(--paper);transition:opacity .6s ease,visibility 0s linear .6s}
+.js .intro.done{opacity:0;visibility:hidden}
+.intro .brand{font-size:clamp(48px,10vw,150px)}
+.intro .brand .ch{display:inline-block;transform:translateY(.5em);opacity:0;transition:transform .6s cubic-bezier(.2,.9,.25,1.15),opacity .35s;transition-delay:calc(var(--i)*45ms)}
+.intro .brand sup{display:inline-block;transform:scale(0) rotate(-30deg);transition:transform .45s cubic-bezier(.2,1.5,.4,1) .55s}
+.intro.go .brand .ch{transform:none;opacity:1}
+.intro.go .brand sup{transform:none}
+
+/* 머리 */
+header.top{position:fixed;inset:0 0 auto 0;height:60px;display:flex;align-items:center;gap:20px;padding:0 var(--pad);background:rgba(251,250,247,.9);z-index:30;transition:transform .3s}
+header.top.hide{transform:translateY(-100%)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;letter-spacing:-.02em;text-decoration:none}
+.logo canvas{width:28px;height:auto}
+header nav{margin-left:auto;display:flex;gap:22px;font-size:15px;font-weight:600}
+header nav a{text-decoration:none;color:var(--mute)}header nav a:hover{color:var(--ink)}
+.cta-s{display:inline-flex;align-items:center;height:38px;padding:0 18px;border-radius:19px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+
+/* 공통 */
+.w{display:inline-block;white-space:nowrap}
+.ch{display:inline-block}
+.m .rv .ch{transform:translateY(.55em) rotate(4deg);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.25,1.15),opacity .3s;transition-delay:calc(var(--i)*22ms)}
+.m .rv.in .ch{transform:none;opacity:1}
+.btn{display:inline-flex;align-items:center;gap:10px;height:60px;padding:0 30px;border-radius:30px;background:var(--acc);color:#fff;font-weight:800;font-size:18px;text-decoration:none;transition:transform .12s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(1px) scale(.98)}
+.btn svg{width:20px;height:20px}
+.file{display:block;margin-top:12px;font-size:14px;color:var(--mute)}
+.pin{position:sticky;top:0;height:var(--vh);overflow:clip}
+
+/* 1 영상: 가운데에 영상만 */
+.video{position:relative;height:var(--vh);display:flex;align-items:center;justify-content:center;padding:72px 0 30px}
+.vframe{position:relative;height:100%;aspect-ratio:9/16;max-width:92vw;border-radius:20px;overflow:hidden;transform:scale(calc(1 - var(--p,0)*.12));opacity:calc(1 - var(--p,0)*.8)}
+.vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.vfb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;color:var(--mute);font-size:15px}
+.vfb canvas{width:min(46%,200px);height:auto;transform-origin:50% 100%}
+.vframe.has .vfb{display:none}
+.scroll-cue{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--mute)}
+
+/* 2 첫 소개 */
+.hero{position:relative;min-height:var(--vh);padding:110px var(--pad) 56px;display:flex;flex-direction:column;justify-content:flex-end;overflow:clip}
+.hero h1{margin:0;font-weight:900;letter-spacing:-.045em;line-height:1}
+.hero .l1{display:block;font-size:clamp(32px,6.4vw,104px);max-width:12em;transform:translateX(calc((var(--p,.5) - .5)*-18vw))}
+.hero .l3{display:flex;align-items:flex-end;gap:clamp(8px,2vw,32px);font-size:clamp(104px,25vw,380px);line-height:.86;letter-spacing:-.06em;margin-top:.06em;transform:translateX(calc((var(--p,.5) - .5)*10vw))}
+.hero .l3 .nm{color:var(--acc)}
+.hero-pet{--pw:clamp(120px,19vw,300px);position:relative;width:var(--pw);flex:none;margin-bottom:calc(-.03em - var(--pw)/22)}
+.hero-pet canvas{width:100%;height:auto;transform-origin:50% 100%}
+.say{position:absolute;left:58%;bottom:92%;white-space:nowrap;background:var(--ink);color:#fff;font-size:clamp(13px,1.3vw,17px);font-weight:700;letter-spacing:0;line-height:1;padding:10px 14px;border-radius:16px 16px 16px 4px;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
+.say.on{opacity:1;transform:none}
+.hero-foot{display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px 48px;margin-top:clamp(24px,4vw,48px)}
+.lede{max-width:30em;margin:0;font-size:clamp(17px,1.6vw,22px);color:var(--mute);font-weight:600}
+.hero-foot .act{margin-left:auto}
+
+/* 이야기·크루 (한 줄씩 바뀌는 고정 장면) */
+.seq{position:relative}
+.story{height:calc(var(--vh)*5.6)}
+.crew{height:calc(var(--vh)*6);background:var(--mint)}
+.beat{position:absolute;left:var(--pad);right:var(--pad);top:clamp(90px,15vh,160px);margin:0;font-weight:900;letter-spacing:-.04em;line-height:1.08;font-size:clamp(30px,5.4vw,88px);max-width:15em;pointer-events:none}
+.beat .q{color:var(--acc)}
+#crew .beat{white-space:nowrap;max-width:none;font-size:clamp(17px,3.1vw,50px)}
+
+.m .beat .ch{transform:translateY(.6em);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.25,1.15),opacity .25s;transition-delay:calc(var(--i)*16ms)}
+.m .beat.on .ch{transform:none;opacity:1}
+.m .beat.out .ch{transform:translateY(-.4em);opacity:0;transition-delay:0s;transition-duration:.25s}
+.notes{position:absolute;inset:0;pointer-events:none}
+.note{position:absolute;left:var(--tx);top:var(--ty);display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:18px;font-weight:800;font-size:clamp(15px,1.6vw,22px);line-height:1.2;white-space:nowrap;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(27,27,29,.08),0 10px 30px rgba(27,27,29,.08);opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--r)) scale(.6);transition:transform .45s cubic-bezier(.2,.9,.25,1.2),opacity .25s}
+.note.hot{background:var(--acc);color:#fff}
+.note.dk{background:var(--ink);color:#fff}
+.note .ck{display:none;width:22px;height:22px;border-radius:50%;background:var(--leaf);color:#fff;font-size:14px;line-height:22px;text-align:center}
+.note.on{opacity:1;transform:translate(var(--sx),var(--sy)) rotate(var(--r))}
+.story.tidy .note{opacity:1;transform:none;background:#fff;color:var(--ink);transition-delay:calc(var(--k)*60ms)}
+.story.tidy .note .ck{display:inline-block}
+.story.tidy .note .t{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mute)}
+.st-pet{position:absolute;left:50%;bottom:0;width:clamp(170px,19vw,290px);transform:translateX(-50%)}
+.st-pet canvas{width:100%;height:auto;transform-origin:50% 100%}
+.pong{position:absolute;left:50%;bottom:clamp(190px,23vw,330px);transform:translateX(-50%) scale(0) rotate(-8deg);font-weight:900;font-size:clamp(72px,11vw,170px);line-height:1;color:var(--sun);-webkit-text-stroke:clamp(5px,.7vw,10px) var(--ink);paint-order:stroke fill;transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.pong{display:none!important}
+.pong.on{transform:translateX(-50%) scale(1) rotate(-8deg)}
+.cr-pet{position:absolute;left:50%;bottom:clamp(56px,9vh,96px);width:clamp(280px,40vw,620px);transform:translateX(-50%)}
+.cr-pet canvas{width:100%;height:auto}
+.chips{position:absolute;left:50%;bottom:calc(clamp(56px,9vh,96px) + clamp(170px,24vw,380px));transform:translateX(-50%);display:flex;gap:10px;opacity:0;transition:opacity .25s}
+.chips.on{opacity:1}
+.chips span{padding:8px 18px;border-radius:18px;background:#fff;font-weight:800;font-size:clamp(15px,1.5vw,20px)}
+.chips span:first-child{background:var(--ink);color:#fff}
+.seq-note{position:absolute;left:var(--pad);right:var(--pad);bottom:18px;margin:0;font-size:14px;color:var(--mute);text-align:center}
+
+/* 빼꼼 */
+.hello{position:relative;height:calc(var(--vh)*2.6);background:var(--acc);color:#fff}
+.hello .pin{display:flex;flex-direction:column;align-items:center}
+.hello h2{margin:clamp(80px,12vh,130px) 0 0;text-align:center;font-weight:900;letter-spacing:-.06em;line-height:.92;font-size:clamp(56px,min(11vw,15vh),190px)}
+.hello h2 .x,.hello h2 .y{display:block}
+.hello h2 .y{color:var(--ink);font-size:.5em;letter-spacing:-.05em;margin-top:.16em}
+.m .hello h2 .ch{transform:translateY(.7em) scale(.8);opacity:0;transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .2s;transition-delay:calc(var(--i)*40ms)}
+.m .hello h2 .on .ch{transform:none;opacity:1}
+.hello .hint{margin:18px var(--pad) 0;text-align:center;font-size:clamp(16px,1.6vw,21px);font-weight:700;color:var(--ink);max-width:30em}
+.giant{position:absolute;left:50%;bottom:0;width:min(140vw,calc(var(--vh)*.95));transform:translate(-50%,calc((1 - var(--k,1))*100% + 48%))}
+.giant canvas{width:100%;height:auto}
+
+/* 기능 (한 화면) */
+.feat{position:relative;height:calc(var(--vh)*7.2)}
+.f-words{position:absolute;inset:0;pointer-events:none}
+.f-word{position:absolute;left:0;right:0;bottom:-.12em;text-align:right;padding-right:var(--pad);font-weight:900;letter-spacing:-.07em;line-height:1;font-size:clamp(180px,36vw,620px);color:transparent;-webkit-text-stroke:2px #e2ded5;opacity:0;transform:translateY(25%);transition:opacity .35s,transform .5s cubic-bezier(.2,.9,.25,1);white-space:nowrap}
+.f-word.on{opacity:1;transform:translateY(0)}
+.f-word span{display:inline-block;transform:translateX(calc((.5 - var(--lp,.5))*14vw))}
+.f-head{position:absolute;left:var(--pad);top:clamp(84px,13vh,130px);margin:0;font-size:clamp(15px,1.3vw,18px);font-weight:800;color:var(--acc)}
+.f-item{position:absolute;left:var(--pad);top:clamp(124px,22vh,230px);width:min(50vw,720px);opacity:0;transform:translateY(40px);transition:opacity .3s,transform .45s cubic-bezier(.2,.9,.25,1);pointer-events:none}
+.f-item.on{opacity:1;transform:none;pointer-events:auto}
+.f-item.up{transform:translateY(-40px)}
+.f-item h3{margin:0 0 .45em;font-size:clamp(34px,4.8vw,80px);font-weight:900;letter-spacing:-.05em;line-height:1.08}
+.f-item p{margin:0;font-size:clamp(17px,1.5vw,21px);color:var(--mute);max-width:28em}
+.f-pet{position:absolute;right:calc(var(--pad) + 2vw);top:50%;width:clamp(200px,30vw,470px);transform:translateY(-58%)}
+.f-pet canvas{width:100%;height:auto;transform-origin:50% 100%}
+.f-nav{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(64px,10vh,96px);display:flex;gap:6px 22px;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-size:15px;font-weight:700;color:var(--mute)}
+.f-nav li{position:relative;padding-bottom:6px;transition:color .2s}
+.f-nav li::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+.f-nav li.on{color:var(--ink)}.f-nav li.on::after{transform:scaleX(1)}
+.f-count{display:none}
+.f-more{padding:clamp(48px,8vh,96px) var(--pad);text-align:center}
+.f-more p{margin:0 auto;max-width:34em;font-size:clamp(18px,2vw,28px);font-weight:800;letter-spacing:-.02em;line-height:1.4}
+.f-more p+p{margin-top:12px;font-size:clamp(15px,1.3vw,18px);font-weight:600;color:var(--mute)}
+
+/* 설치 */
+.install{position:relative;padding:clamp(100px,16vh,180px) var(--pad) clamp(80px,12vh,140px);background:var(--accl);overflow:clip}
+.install h2{margin:0;font-weight:900;letter-spacing:-.06em;line-height:.98;font-size:clamp(48px,8.4vw,150px);max-width:9em}
+.install h2 .y{color:var(--acc)}
+.install .btn{margin-top:36px}
+.steps{list-style:none;counter-reset:s;margin:clamp(48px,7vw,96px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(24px,4vw,64px)}
+.steps li{counter-increment:s;font-size:clamp(15px,1.2vw,17px);color:#4a4a4f}
+.steps li::before{content:counter(s);display:block;font-weight:900;font-size:clamp(56px,6vw,96px);line-height:1;letter-spacing:-.04em;color:var(--acc);margin-bottom:12px}
+.steps b{display:block;color:var(--ink);font-size:1.18em;line-height:1.4;margin-bottom:6px}
+.warn{margin:clamp(56px,7vw,96px) calc(var(--pad)*-1) 0;padding:clamp(28px,4vw,48px) var(--pad);background:var(--ink);color:#fff}
+.warn h3{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:clamp(22px,2.4vw,34px);font-weight:900;letter-spacing:-.03em;line-height:1.25}
+.warn h3 svg{flex:none;width:1.1em;height:1.1em}
+.warn p{margin:0 0 10px;max-width:48em;color:#d6d5d0}
+.meta{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:clamp(36px,5vw,56px) 0 0;max-width:62em}
+.meta dt,.meta dd{padding:16px 0;border-top:1px solid #f0d3c4;margin:0}
+.meta dt{font-weight:800;padding-right:clamp(20px,4vw,56px)}
+.meta dd{color:#4a4a4f}
+.meta dd code{word-break:break-all;color:var(--ink)}
+.meta dd .mono{display:inline-block;padding:4px 8px;border-radius:6px;background:#fff;color:var(--ink);word-break:break-all}
+
+/* 개인정보 */
+.privacy{position:relative;padding:clamp(100px,16vh,180px) var(--pad);background:var(--ink);color:#fff;overflow:clip}
+.privacy h2{margin:0 0 clamp(28px,4vw,48px);font-weight:900;letter-spacing:-.05em;line-height:1.02;font-size:clamp(40px,7vw,120px);max-width:9em}
+.privacy h2 .y{color:var(--sun)}
+.privacy p{position:relative;z-index:1;max-width:40em;margin:0;font-size:clamp(17px,1.5vw,21px);color:#d6d5d0;line-height:1.75}
+.privacy .plinks{margin-top:24px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 22px}
+.side{position:absolute;right:0;top:46%;width:clamp(220px,34vw,560px);transform:translate(calc(66% - var(--k,1)*22%),-50%) rotate(-90deg);pointer-events:none}
+.side canvas{width:100%;height:auto}
+
+/* 제거·문의 */
+.faq{padding:clamp(90px,14vh,160px) var(--pad) clamp(40px,6vh,80px)}
+.faq h2{margin:0 0 28px;font-weight:900;letter-spacing:-.05em;font-size:clamp(36px,5.6vw,88px);line-height:1}
+.faq details{border-top:1px solid var(--line);max-width:52em}
+.faq details:last-of-type{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;font-size:clamp(18px,1.7vw,22px);font-weight:800}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-weight:400;font-size:1.4em;line-height:1;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0 0 22px;color:#4a4a4f;max-width:44em}
+
+/* 마무리 */
+.outro{position:relative;padding:clamp(100px,18vh,200px) var(--pad) clamp(60px,10vh,120px);text-align:center;overflow:clip}
+.outro h2{margin:0 auto;font-weight:900;letter-spacing:-.05em;line-height:1.08;font-size:clamp(36px,6.4vw,108px);max-width:12em}
+.outro .o-pet{width:clamp(140px,16vw,240px);margin:clamp(28px,4vw,48px) auto 0}
+.outro .o-pet canvas{width:100%;height:auto;transform-origin:50% 100%}
+.outro .btn{margin-top:28px}
+footer{padding:28px var(--pad) 110px;color:var(--mute);font-size:14px;text-align:center;border-top:1px solid var(--line)}
+
+/* 걷는 클로미 */
+.walker{position:fixed;left:0;bottom:6px;z-index:25;width:64px;pointer-events:none;opacity:0;transition:opacity .35s}
+.walker.on{opacity:1}
+.walker canvas{width:100%;height:auto;transform-origin:50% 100%}
+.walker .say{left:50%;bottom:100%;transform:translate(-30%,6px);box-shadow:0 0 0 2px var(--paper)}
+.walker .say.on{transform:translate(-30%,0)}
+
+/* 정적(모션 끔·JS 없음): 고정 장면을 풀어 차례로 보인다 */
+html:not(.m) .story,html:not(.m) .crew,html:not(.m) .hello,html:not(.m) .feat{height:auto}
+html:not(.m) .pin{position:relative;height:auto;overflow:visible}
+html:not(.m) .seq .pin{padding:100px var(--pad) 40px}
+html:not(.m) .beat{position:static;margin:0 0 32px;font-size:clamp(26px,4vw,56px)}
+html:not(.m) .notes{position:static;display:flex;flex-wrap:wrap;gap:10px;margin:0 0 40px}
+html:not(.m) .note{position:static;opacity:1;transform:none}
+html:not(.m) .st-pet,html:not(.m) .cr-pet{position:relative;left:auto;bottom:auto;transform:none;margin:0 auto}
+html:not(.m) .pong,html:not(.m) .chips{display:none}
+html:not(.m) .seq-note{position:static;margin-top:20px}
+html:not(.m) .hello{overflow:clip}
+html:not(.m) .hello .pin{padding-bottom:46vw}
+html:not(.m) .giant{transform:translate(-50%,48%)}
+html:not(.m) .feat .pin{padding:100px var(--pad) 20px}
+html:not(.m) .f-words,html:not(.m) .f-nav,html:not(.m) .f-pet{display:none}
+html:not(.m) .f-head{position:static;margin:0 0 24px}
+html:not(.m) .f-item{position:static;width:auto;opacity:1;transform:none;margin:0 0 44px}
+html:not(.m) .side{transform:translate(44%,-50%) rotate(-90deg)}
+html:not(.m) .vframe{transform:none;opacity:1}
+
+@media (max-width:820px){
+  header nav{display:none}
+  .hero{padding-top:96px}
+  .hero .l3{flex-direction:column-reverse;align-items:flex-start;gap:0}
+  .hero-pet{--pw:clamp(120px,36vw,200px);margin:0 0 0 4vw}
+  .hero-pet .say{left:100%;bottom:34%}
+  .hero-foot .act{margin-left:0}
+  .beat{top:84px}
+  .f-head{top:78px}
+  .f-item{top:112px;width:auto;right:var(--pad)}
+  .f-item h3{font-size:clamp(30px,8.4vw,56px)}
+  .f-pet{top:auto;bottom:clamp(60px,9vh,100px);right:auto;left:50%;width:clamp(170px,56vw,280px);transform:translateX(-50%)}
+  .f-word{font-size:50vw;bottom:auto;top:50%;text-align:center;padding:0}
+  .f-nav{display:none}
+  .f-count{display:block;position:absolute;left:var(--pad);bottom:22px;font-weight:800;font-size:14px;color:var(--mute)}
+  .cr-pet{width:86vw;bottom:118px}
+  .chips{bottom:calc(118px + 50vw)}
+  .seq-note{font-size:13px}
+  .note{left:30%}
+  .note.on{transform:translate(calc(var(--sx)*.45),var(--sy)) rotate(var(--r))}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .meta{grid-template-columns:minmax(0,1fr)}
+  .meta dt{padding-bottom:0}.meta dd{border-top:0;padding-top:6px}
+  .side{width:62vw;top:auto;bottom:-6vw;transform:translate(calc(56% - var(--k,1)*16%),0) rotate(-90deg)}
+  html:not(.m) .side{transform:translate(40%,0) rotate(-90deg)}
+  .walker{width:48px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<div class="intro" id="intro" aria-hidden="true"><div class="brand">Archiplan<sup>t</sup></div></div>
+<header class="top" id="hdr">
+  <a class="logo" href="#top"><canvas class="px" data-actor="logo" aria-hidden="true"></canvas>클로미</a>
+  <nav aria-label="페이지 안 이동"><a href="#features">기능</a><a href="#crew">크루</a><a href="#install">설치</a><a href="#privacy">개인정보</a></nav>
+  <a class="cta-s" href="#install">설치</a>
+</header>
+
+<main id="main">
+<!-- 1. 영상: 들어오면 가운데에서 바로 재생 -->
+<section class="video" id="top" data-scene="video" data-nowalk aria-label="클로미 소개 영상">
+  <div class="vframe" id="vf">
+    <video id="promo" muted loop playsinline autoplay preload="auto" aria-label="클로미 소개 세로 영상, 소리 없음">
+      <source src="assets/promo_vertical.mp4" type="video/mp4">
+    </video>
+    <div class="vfb" role="note"><canvas class="px" data-actor="vfb" aria-hidden="true"></canvas><span>소개 영상이 준비 중이에요.<br>아래로 내려 클로미를 만나 보세요.</span></div>
+  </div>
+  <span class="scroll-cue" aria-hidden="true">SCROLL</span>
+</section>
+
+<!-- 2. 첫 소개 -->
+<section class="hero" id="hi" data-scene="hero" data-nowalk>
+  <h1>
+    <span class="sr">모니터 속에 작은 화분 하나가 찾아왔어요. 클로미</span>
+    <span class="l1 rv" data-split aria-hidden="true">모니터 속에 작은 화분 하나가 찾아왔어요.</span>
+    <span class="l3" aria-hidden="true"><span class="nm rv" data-split>클로미</span><span class="hero-pet"><span class="say" id="heroSay">안녕, 반가워요!</span><canvas class="px" data-actor="hero"></canvas></span></span>
+  </h1>
+  <div class="hero-foot">
+    <p class="lede">화면 아래에서 지내는 Windows용 화분 비서예요.</p>
+    <div class="act">
+      <a class="btn" href="https://github.com/Hyunubaek/clomi-releases/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>설치 파일 받기</a>
+      <span class="file">Clomi_0.1.51_x64-setup.exe · 약 5.6MB · Windows 11 64비트 · GitHub 릴리스</span>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 이야기 (6장면) -->
+<section class="seq story" id="story" data-scene="story" data-nowalk aria-label="클로미가 처음 온 날">
+  <div class="pin">
+    <p class="beat" data-split>창가 책상 위에 아주 작은 화분이 살았어요.</p>
+    <p class="beat" data-split>화분은 매일, 꺼진 모니터를 물끄러미 바라봤어요.</p>
+    <p class="beat" data-split>모니터가 켜지자 알림이 팡팡 튀어나왔어요.</p>
+    <p class="beat" data-split>정신없는 화면을 보던 화분이 두 팔을 번쩍 들었어요.</p>
+    <p class="beat"><span class="q" data-split>"내가 도와줄게!"</span> <span data-split>화분은 이파리를 돌려 화면 속으로 날아 들어갔어요.</span></p>
+    <p class="beat" data-split>화면 아래에 사뿐히 내려앉아, 잎 하나를 새로 틔우고 손을 흔들었어요. 이게 클로미가 처음 온 날이에요.</p>
+    <div class="notes" aria-hidden="true">
+      <span class="note hot" style="--tx:62%;--ty:46%;--sx:-6vw;--sy:4vh;--r:-6deg;--k:0"><span class="ck">✓</span><span class="t">회의 10분 전</span></span>
+      <span class="note" style="--tx:62%;--ty:calc(46% + 56px);--sx:-38vw;--sy:10vh;--r:5deg;--k:1"><span class="ck">✓</span><span class="t">그 파일 어디 갔지</span></span>
+      <span class="note dk" style="--tx:62%;--ty:calc(46% + 112px);--sx:8vw;--sy:-4vh;--r:7deg;--k:2"><span class="ck">✓</span><span class="t">PDF 합쳐 주세요</span></span>
+      <span class="note" style="--tx:62%;--ty:calc(46% + 168px);--sx:-52vw;--sy:-10vh;--r:-4deg;--k:3"><span class="ck">✓</span><span class="t">물 마실 시간</span></span>
+      <span class="note hot" style="--tx:62%;--ty:calc(46% + 224px);--sx:-24vw;--sy:-2vh;--r:-9deg;--k:4"><span class="ck">✓</span><span class="t">임시 파일 가득</span></span>
+    </div>
+    <span class="pong" id="pong" aria-hidden="true">퐁!</span>
+    <div class="st-pet" aria-hidden="true"><canvas class="px" data-actor="story"></canvas></div>
+  </div>
+</section>
+
+<!-- 4. 빼꼼 -->
+<section class="hello" id="hello" data-scene="hello" data-nowalk aria-label="인사">
+  <div class="pin">
+    <h2><span class="sr">안녕하세요! 이름을 지어 주세요.</span><span class="x" data-split aria-hidden="true">안녕하세요!</span><span class="y" data-split aria-hidden="true">이름을 지어 주세요.</span></h2>
+    <p class="hint">"이름 몽글"처럼 말하면 그 이름으로 불러요.</p>
+    <div class="giant" aria-hidden="true"><canvas class="px" data-actor="giant"></canvas></div>
+  </div>
+</section>
+
+<!-- 5. 기능 8가지 (한 화면에서 차례로) -->
+<section class="feat" id="features" data-scene="feat" data-say="기능 구경해요!" aria-label="기능">
+  <div class="pin">
+    <div class="f-words" aria-hidden="true">
+      <div class="f-word"><span>일정</span></div><div class="f-word"><span>예약</span></div><div class="f-word"><span>알람</span></div><div class="f-word"><span>메모</span></div>
+      <div class="f-word"><span>파일</span></div><div class="f-word"><span>PDF</span></div><div class="f-word"><span>정리</span></div><div class="f-word"><span>화분</span></div>
+    </div>
+    <h2 class="f-head">클로미가 도와주는 일</h2>
+    <div class="f-item"><h3>회의 시간, 클로미가 먼저 알려 드려요</h3><p>구글 캘린더를 연결하면 오늘 일정과 빈 시간을 알려 주고, 시작 전에 말풍선을 띄워 줘요.</p></div>
+    <div class="f-item"><h3>달력을 한눈에, 일정은 날짜만 적어 추가</h3><p>"달력"이라고 하면 이번 달 일정이 창으로 떠요. 날짜를 적어 새 일정도 넣을 수 있어요.</p></div>
+    <div class="f-item"><h3>그림·PDF는 끌어다 놓으면 형식 변환</h3><p>사진 형식을 바꾸거나 그림을 PDF로, PDF를 그림으로 바꿔 줘요. 파일을 클로미에게 끌어다 놓기만 하면 돼요.</p></div>
+    <div class="f-item"><h3>"30분 뒤 회의 준비"라고만 말하세요</h3><p>타이머도 알림 예약도 짧은 한마디면 돼요. 알림은 소리 없이 말풍선으로 와요.</p></div>
+    <div class="f-item"><h3>물 마시기, 스트레칭, 눈 쉬기도 챙겨요</h3><p>알람 7시 30분처럼 시각을 정하거나 목적 알람을 켜면, 정해진 간격으로 불러 줘요. [했어요]를 누르면 오늘 몇 번 했는지 세어 줘요.</p></div>
+    <div class="f-item"><h3>메모는 스티커 메모에 바로</h3><p>"메모 우유 사기"라고 하면 Windows 스티커 메모와 이어서 적어 둬요.</p></div>
+    <div class="f-item"><h3>파일 이름은 바뀌기 전에 먼저 보여 줘요</h3><p>파일명 일괄 변경은 바뀔 이름을 오른쪽에서 확인한 뒤 실행 단추를 눌러야 바뀌어요.</p></div>
+    <div class="f-item"><h3>PDF는 합치고 나누고 돌려요</h3><p>PDF 합치기·나누기·회전은 내 PC 안에서 처리하고, PDF 내용을 밖으로 보내지 않아요.</p></div>
+    <div class="f-item"><h3>지저분한 PC도 한 번에 정리해요</h3><p>임시 파일은 지우기 전에 물어보고, 창 정리는 메신저와 메모는 두고 작업 창만 모아 줘요. 되돌리기도 돼요.</p></div>
+    <div class="f-item"><h3>퇴근이 가까워질수록 머리 위 화분이 자라요</h3><p>새싹에서 잎, 꽃봉오리, 꽃, 열매로 크다가 퇴근을 넘기면 시들어요. 열매는 딸기, 귤, 포도, 레몬이 날짜마다 바뀌어요.</p></div>
+    <div class="f-pet" aria-hidden="true"><canvas class="px" data-actor="feat"></canvas></div>
+    <ol class="f-nav" aria-hidden="true"><li>일정 알림</li><li>예약</li><li>목적 알람</li><li>메모</li><li>파일 이름</li><li>PDF</li><li>PC 정리</li><li>퇴근 화분</li></ol>
+    <span class="f-count" id="fCount" aria-hidden="true"></span>
+  </div>
+</section>
+<div class="f-more">
+  <p>모두 펫을 왼쪽 클릭해 짧게 말하거나, 오른쪽 클릭 메뉴의 단추로 쓸 수 있어요.</p>
+  <p>색상 추출, 화면 자, 텍스트 추출 같은 화면 도구도 있어요.</p>
+</div>
+
+<!-- 6. 크루 (8장면) -->
+<section class="seq crew" id="crew" data-scene="crew" data-nowalk aria-label="크루">
+  <div class="pin">
+    <p class="beat" data-split>혼자 지내던 클로미에게 이웃이 생겼어요.</p>
+    <p class="beat" data-split>동료가 쪽지를 보내면 클로미가 직접 찾아와요.</p>
+    <p class="beat one" data-split>알림이 오면 이파리를 돌려 낮게 날아와요.</p>
+    <p class="beat one" data-split>안 쓸 땐 방해하지 않게, 구석에서 납작 엎드려 자요.</p>
+    <p class="beat" data-split>"점심 ㄱ?" [ㄱㄱ] 아니면 [패스], 단추 하나로.</p>
+    <p class="beat" data-split>인사와 감정도 클로미가 들고 와요.</p>
+    <p class="beat" data-split>투표로 메뉴를 정하고 가위바위보로 커피내기.</p>
+    <p class="beat" data-split>폭탄돌리기, 러시안룰렛, 마피아까지.</p>
+    <p class="beat" data-split>사진도 보내요. 받는 쪽이 [보기]를 눌러야 열려요.</p>
+    <div class="chips" id="chips" aria-hidden="true"><span>ㄱㄱ</span><span>패스</span></div>
+    <div class="cr-pet" aria-hidden="true"><canvas class="px" data-actor="crew"></canvas></div>
+    <p class="seq-note">크루는 선택 기능이에요. 구글 로그인과 제작자의 승인이 있어야 쓸 수 있고, 투표·게임·사진은 새 버전을 쓰는 동료에게만 보여요.</p>
+  </div>
+</section>
+
+<!-- 7. 설치 -->
+<section class="install" id="install" data-say="저 데려가 주세요!" aria-label="설치">
+  <h2 class="rv" data-split>세 걸음이면 클로미가 도착해요</h2>
+  <a class="btn" href="https://github.com/Hyunubaek/clomi-releases/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>설치 파일 받기 (GitHub 릴리스)</a>
+  <ol class="steps">
+    <li><b>설치 파일을 받아요.</b><a href="https://github.com/Hyunubaek/clomi-releases/releases/latest">최신 릴리스</a>에서 <code>Clomi_x.y.z_x64-setup.exe</code>를 내려받아 실행해요. 설치 파일과 설치 폴더, 앱 목록에는 아직 Clomi라는 이름이 남아 있어요.</li>
+    <li><b>Windows가 한 번 물어보면 [추가 정보] 다음 [실행]을 눌러요.</b>이 페이지의 GitHub 릴리스에서 받은 파일일 때만 눌러 주세요.</li>
+    <li><b>처음 켜면 클로미가 인사하고, 1분 둘러보기를 권해요.</b>관리자 권한 없이 내 계정에만 설치돼요. Windows 11(64비트)에서 확인했어요. 나중에 다시 보려면 <code>둘러보기</code>라고 말하면 돼요.</li>
+  </ol>
+  <div class="warn" role="note">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>Windows가 한 번 물어봐도 놀라지 마세요</h3>
+    <p>클로미 설치 파일에는 아직 Windows 코드 서명 인증서가 없어요. 그래서 Windows가 "PC 보호" 창으로 한 번 물어봐요. 개인이 만든 무료 프로그램이라 생기는 안내이고, Google, Microsoft와는 관계가 없어요.</p>
+    <p>받은 파일이 맞는지는 아래 SHA-256 값과 <code>Get-FileHash</code>로 직접 비교해 볼 수 있어요. 값이 다르면 실행하지 말고 문의해 주세요.</p>
+    <p>앱이 스스로 받는 새 버전은 업데이트용 서명을 확인한 뒤 설치해요. 이것은 Windows의 코드 서명과는 다른 확인이에요.</p>
+  </div>
+  <dl class="meta">
+    <dt>버전</dt><dd>0.1.51 (GitHub 릴리스 최신판, 게시 2026-12-21)</dd>
+    <dt>SHA-256</dt><dd><span class="mono" id="sha">3e02f7d075ffe1b45b548819a09be48d0b932e5ded56bd26f35e5b164bf85eb8</span></dd>
+    <dt>확인 방법</dt><dd>PowerShell에서 <code>Get-FileHash .\Clomi_0.1.51_x64-setup.exe</code> 를 실행해 위 값과 같은지 봅니다.</dd>
+    <dt>업데이트</dt><dd>새 버전이 있으면 앱이 내려받아 서명을 확인하고, 하는 일이 없을 때 스스로 설치합니다(잠깐 꺼졌다 켜져요). 자동으로 안 되면 [지금 업데이트]를 눌러요.</dd>
+  </dl>
+</section>
+
+<!-- 8. 개인정보 -->
+<section class="privacy" id="privacy" data-scene="privacy" data-say="비밀은 지켜요" aria-label="개인정보">
+  <h2 class="rv" data-split>클로미는 사용 기록을 모으지 않아요.</h2>
+  <p>통계도 추적도 없어요. 설정, 메모, 알림, 알람은 내 PC에만 저장되고, 입력한 말과 메모와 일정은 어떤 AI 서비스로도 보내지 않아요. PC 밖으로 나가는 것은 내가 쓴 기능뿐이에요. 구글 캘린더 읽기(일정을 넣는 것은 내가 쓰기 권한으로 연결하고 직접 고른 일정만), 날씨, 뉴스 머리기사, 자동 업데이트가 그렇고, 크루를 쓸 때는 구글 로그인으로 이름과 이메일 주소가 제작자 서버에 올라가요. 쪽지와 사진 같은 내용은 크루 코드로 암호화돼서 제작자도 읽지 못해요.</p>
+  <!-- 개인정보 안내 전문 링크: 게시 전 실제 주소 확인 필요 -->
+  <p class="plinks"><a href="https://github.com/Hyunubaek/clomi-releases/blob/main/PRIVACY.md">자세한 내용은 개인정보 처리 안내에서 보세요.</a><a href="https://github.com/Hyunubaek/clomi-releases/blob/main/LICENSE.md">이용 조건</a><a href="https://github.com/Hyunubaek/clomi-releases/blob/main/THIRD_PARTY_NOTICES.md">오픈소스 고지</a></p>
+  <div class="side" aria-hidden="true"><canvas class="px" data-actor="side"></canvas></div>
+</section>
+
+<!-- 9. 제거·문의 -->
+<section class="faq" id="faq" data-say="궁금한 거 있어요?" aria-label="제거와 문의">
+  <h2>제거와 문의</h2>
+  <details><summary>어떻게 지우나요?</summary><p>Windows 설정 → 앱 → 설치된 앱에서 <b>Clomi</b>를 제거합니다. 설정 파일까지 지우려면 <code>%APPDATA%\app.clomi.desktop</code> 폴더도 지우세요.</p></details>
+  <details><summary>설치할 때 경고가 계속 나와요</summary><p>코드 서명이 없을 때 나오는 정상 안내입니다. 위 SHA-256이 같을 때만 실행하세요. 값이 다르면 실행하지 말고 문의해 주세요.</p></details>
+  <details><summary>문제나 제안은 어디에 남기나요?</summary><p><a href="https://github.com/Hyunubaek/clomi-releases/issues">GitHub Issues</a>에 남겨 주세요. 공개 게시판이므로 개인정보는 적지 마세요.</p></details>
+</section>
+
+<!-- 10. 마무리 -->
+<section class="outro" id="outro" data-nowalk aria-label="마무리">
+  <h2 class="rv" data-split>오늘 퇴근길엔 머리 위에 열매 하나가 열려 있을지도 몰라요.</h2>
+  <div class="o-pet" aria-hidden="true"><canvas class="px" data-actor="outro"></canvas></div>
+  <a class="btn" href="https://github.com/Hyunubaek/clomi-releases/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>클로미 데려오기 (설치 파일 받기)</a>
+</section>
+</main>
+<footer>클로미 · 개인이 만든 무료 프로그램 · Google, Microsoft와 관계가 없습니다.</footer>
+
+<div class="walker" id="walker" aria-hidden="true"><span class="say" id="wSay"></span><canvas class="px" data-actor="walker"></canvas></div>
+
+<script>
+// 앱 src/sprite.js(tools/gen_sprite.py 생성) 내용 그대로, 공백만 줄임
+window.CLOMI_SPRITE={"w":16,"h":17,"palettes":{"clay":{"K":"#2b2a28","M":"#5d5a54","W":"#ffffff","P":"#fbfaf6","S":"#d9d5cb","E":"#58b04a","F":"#3a8a35","H":"#b9ad4e","I":"#93863a","R":"#e8545f","N":"#f08a24","Y":"#ffd23f","B":"#6fb8f0","Z":"#7d7d86","G":"#cfc7bd","C":"#b3303a","T":"#c4620d","V":"#9158d6","U":"#5f3596","J":"#c99600","Q":"#b58be8","b":"#8a5a2b","e":"#8fd47e","X":"#85827a","O":"#d8d5cb","L":"#e9e7df","D":"#bebbb0","A":"#f8f7f2"},"mint":{"K":"#2b2a28","M":"#5d5a54","W":"#ffffff","P":"#fbfaf6","S":"#d9d5cb","E":"#58b04a","F":"#3a8a35","H":"#b9ad4e","I":"#93863a","R":"#e8545f","N":"#f08a24","Y":"#ffd23f","B":"#6fb8f0","Z":"#7d7d86","G":"#cfc7bd","C":"#b3303a","T":"#c4620d","V":"#9158d6","U":"#5f3596","J":"#c99600","Q":"#b58be8","b":"#8a5a2b","e":"#8fd47e","X":"#5f8f80","O":"#bfe3d4","L":"#d8f1e6","D":"#9fcdbb","A":"#eaf8f1"},"sky":{"K":"#2b2a28","M":"#5d5a54","W":"#ffffff","P":"#fbfaf6","S":"#d9d5cb","E":"#58b04a","F":"#3a8a35","H":"#b9ad4e","I":"#93863a","R":"#e8545f","N":"#f08a24","Y":"#ffd23f","B":"#6fb8f0","Z":"#7d7d86","G":"#cfc7bd","C":"#b3303a","T":"#c4620d","V":"#9158d6","U":"#5f3596","J":"#c99600","Q":"#b58be8","b":"#8a5a2b","e":"#8fd47e","X":"#6582a8","O":"#c3d8f0","L":"#dbe8f8","D":"#a3bfe0","A":"#edf4fc"}},"body":["................","................","................","................","................","...XPSPPPPSPX...","..XLLLLLLLLLLX..",".XLLOOOOOOOOLLX.",".XLOOOOOOOOOOLX.",".XOOOOOOOOOOOOX.",".XOOOOOOOOOOOOX.",".XOOOOOOOOOOOOX.","..XDDDDDDDDDDX..","...XXXXXXXXXX...","................","................","................"],"leaf":{"fresh":["........EE......",".......EEFE.....",".....EEEFEE.....","....EEEEFE......",".....EEFEEEE....",".......FEEE.....","................","................","................","................","................","................","................","................","................","................","................"],"sway":[".........EE.....","........EEFE....","......EEEFEE....","....EEEEFE......",".....EEFEEEE....",".......FEEE.....","................","................","................","................","................","................","................","................","................","................","................"],"bloom":["........R.......",".......RYR......",".....EEERFE.....","....EEEEFE......",".....EEFEEEE....",".......FEEE.....","................","................","................","................","................","................","................","................","................","................","................"],"dry":["................","................","..........HH....","........HHIHH...",".......HIHH.HH..",".......IH.......","................","................","................","................","................","................","................","................","................","................","................"],"wither":["................","................","........II......",".......IHHI.....","..HH...IHHIHH...",".HIIHH.IIHIIH...",".HH..HHI..HH....","..H......H......","................","................","................","................","................","................","................","................","................"],"sprout":["................","................","................","......EE..EE....",".......EEFE.....",".......FE.......","................","................","................","................","................","................","................","................","................","................","................"],"bud":["................","........R.......",".......FRF......",".....EE.F.EE....","......EEFEE.....",".......EFE......","................","................","................","................","................","................","................","................","................","................","................"],"flower":["........R.......",".......RYR......","........R.......",".....EE.F.EE....","......EEFEE.....",".......EFE......","................","................","................","................","................","................","................","................","................","................","................"],"fruit_strawberry":["......FFFFF.....",".....CRYRYRC....","......CRYRC.....",".......CRC......","....EEE.C.EE....",".......EFE......","................","................","................","................","................","................","................","................","................","................","................"],"fruit_tangerine":["........FE......","......TTTTT.....",".....TNNNNNT....",".....TNNNNNT....","....EETTTTTEE...",".......EFE......","................","................","................","................","................","................","................","................","................","................","................"],"fruit_grape":[".......FF.......",".....QVQVQV.....",".....VUVUVU.....","......QVQV......","....EEVUVUEE....",".......EFE......","................","................","................","................","................","................","................","................","................","................","................"],"fruit_lemon":["........F.......",".....JYYYYYJ....","...JJYYYYYYYJJ..",".....JYYYYYJ....","....EEJJJJJEE...",".......EFE......","................","................","................","................","................","................","................","................","................","................","................"],"wilt1":["................","................","........F.HH....",".....HH.FHIH....","....HEEHFH......",".......HFE......","................","................","................","................","................","................","................","................","................","................","................"],"wilt2":["................","................","................","................","....HI..FI......",".....IHHFH......","................","................","................","................","................","................","................","................","................","................","................"],"prop_a":["................","......EEEE......",".EEEEEEFFEEEEEE.",".......FF.......",".......FE.......",".......FEE......","................","................","................","................","................","................","................","................","................","................","................"],"prop_b":["................","..EEEE..........","....EEEFF.......",".......FFEEEE...",".......FE.......",".......FEE......","................","................","................","................","................","................","................","................","................","................","................"],"prop_c":["................","................",".....EEFFEE.....","......EFFE......",".......FE.......",".......FEE......","................","................","................","................","................","................","................","................","................","................","................"],"prop_d":["................","..........EEEE..",".......FFEEE....","...EEEEFF.......",".......FE.......",".......FEE......","................","................","................","................","................","................","................","................","................","................","................"],"t1":["................","................","......eEEE......",".....EEFEEE.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_bud":["................","................","......eEEE......",".....EERERE.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_flower":["................","................","......eEEE......",".....EERYRY.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_fruit_strawberry":["................","................","......eEEE......",".....EERERE.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_fruit_tangerine":["................","................","......eEEE......",".....EENENE.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_fruit_grape":["................","................","......eEEE......",".....EEVEVE.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_fruit_lemon":["................","................","......eEEE......",".....EEYJYJ.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_wilt1":["................","................","......H.HH......",".....H.IH.H.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_wilt2":["................","................","........I.......","......I..I......",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t1_dry":["................","................","......HHHH......",".....HHIHHH.....",".......bb.......",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2":["................",".....eEEEE......","....eEEEFEE.....","....EEFEEEEE....",".....EEbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_bud":["................",".....eEEEE......","....eEEEREE.....","....EEREEEER....",".....EEbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_flower":["................",".....eEEEE......","....eEEERYE.....","....EERYEEER....",".....EEbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_fruit_strawberry":["................",".....eEEEE......","....eEEEREE.....","....EERECEER....",".....ECbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_fruit_tangerine":["................",".....eEEEE......","....eEEENEE.....","....EENETEEN....",".....ETbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_fruit_grape":["................",".....eEEEE......","....eEEEVEE.....","....EEVEUEEV....",".....EUbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_fruit_lemon":["................",".....eEEEE......","....eEEEYEE.....","....EEYEJEEY....",".....EJbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_wilt1":["................","......HH.H......",".....HH.IH......","....HH.HH.HH....","......HbbHH.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_wilt2":["................",".......I........",".....I..I.......","......I..I......",".......bb.I.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t2_dry":["................",".....HHHHH......",".....HHHIHH.....","....HHIHHHH.....","....HHHbbHHH....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3":[".....eEEEEE.....","...eEEEFEEEE....","..eEEEEEFEEEEE..","...EEFEEEEFEE...",".....EEbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_bud":[".....eEEEEE.....","...eEEEFEERE....","..eEEEERFEEEEE..","...REFEEEEREE...",".....EEbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_flower":[".....eEEEEE.....","...eEEEFEERY....","..eEEEERYEEEEE..","...RYFEEEERYE...",".....EEbbEE.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_fruit_strawberry":[".....eEEEEE.....","...eEEEFEERE....","..eEEEERFECEEE..","...REFECEEREE...",".....EEbbEC.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_fruit_tangerine":[".....eEEEEE.....","...eEEEFEENE....","..eEEEENFETEEE..","...NEFETEENEE...",".....EEbbET.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_fruit_grape":[".....eEEEEE.....","...eEEEFEEVE....","..eEEEEVFEUEEE..","...VEFEUEEVEE...",".....EEbbEU.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_fruit_lemon":[".....eEEEEE.....","...eEEEFEEYE....","..eEEEEYFEJEEE..","...YJFEJEEYEE...",".....EEbbEJ.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_wilt1":[".....H.HH.H.....","...HH.HI.HH.....","..HH.HH.IH.HH...","....HI.HH.IH....","......HbbHH.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_wilt2":["......I..I......","....I..I..I.....","..H..I..I..I....","...I..I..I..I...",".......bb.I.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t3_dry":[".....HHHHHH.....",".....HHIHHH.....","...HHHHHIHHH....","...HHIHHHHIHH...","..HHHHHbbHHHHH..",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4":["....eEEEEEEE....","..eEEEEEFEEEEE..",".eEEEFEEEEEEFEE.","..EEEEEEFEEEEE..","....EEEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_bud":["....eEEEEEEE....","..eEEEEEFREEEE..",".eEREFEEEEERFEE.","..EEEREEFEEERE..","....EEEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_flower":["....eEEEEEEE....","..eEEEEEFRYEEE..",".eERYFEEEEERYEE.","..EEERYEFEEERY..","....EEEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_fruit_strawberry":["....eEEEEEEE....","..eEEEEEFREEEE..",".eEREFEEECERFEE.","..ECEREEFEECRE..","....ECEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_fruit_tangerine":["....eEEEEEEE....","..eEEEEEFNEEEE..",".eENEFEEETENFEE.","..ETENEEFEETNE..","....ETEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_fruit_grape":["....eEEEEEEE....","..eEEEEEFVEEEE..",".eEVEFEEEUEVFEE.","..EUEVEEFEEUVE..","....EUEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_fruit_lemon":["....eEEEEEEE....","..eEEEEEFYEEEE..",".eEYEFEEEJEYFEE.","..EJEYEEFEEJYJ..","....EJEbbEEE....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_wilt1":["....HH.HH.HH....","...HH.HH.HH.HH..","..HH.IH.HH.HI.H.","..H.HH.HI.HH.H..","....H.HbbHH.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_wilt2":["......I..I......","....I..I..I..I..","..I..I..I..I..I.","...I..I..I..I...","....I..bb.I.....",".......bb.......","................","................","................","................","................","................","................","................","................","................","................"],"t4_dry":[".....HHHHHH.....","....HHHHIHHH....","...HHIHHHHHHH...","..HHHHHHIHHHIH..",".HHHHHHbbHHHHHH.","..H.H..bb..H.H..","................","................","................","................","................","................","................","................","................","................","................"]},"arms":{"down":["................","................","................","................","................","................","................","................","................","...AA...........","..AAAA..........","..AAAA..........","................","................","................","................","................"],"mid":["................","................","................","................","................","................","................","XX..............","XA..............","XAA.............","XXX.............","................","................","................","................","................","................"],"up":["................","................","................","................","................","XX..............","XA..............","XA..............","XAA.............","XXX.............","................","................","................","................","................","................","................"]},"eyes":{"open":["................","................","................","................","................","................","................",".....K....K.....",".......MM.......","................","................","................","................","................","................","................","................"],"wide":["................","................","................","................","................","................",".....K....K.....",".....K....K.....",".......KK.......",".......KK.......","................","................","................","................","................","................","................"],"blink":["................","................","................","................","................","................","................","....MM....MM....",".......MM.......","................","................","................","................","................","................","................","................"],"sleep":["................","................","................","................","................","................","................","................","....MM....MM....",".......MM.......","................","................","................","................","................","................","................"],"happy":["................","................","................","................","................","................",".....K....K.....","....K.K..K.K....",".......MM.......","................","................","................","................","................","................","................","................"],"squint":["................","................","................","................","................","................","....K......K....",".....K....K.....","....K..MM..K....","................","................","................","................","................","................","................","................"],"x":["................","................","................","................","................","................",".....K.KK.K.....","......K..K......",".....K.KK.K.....","................","................","................","................","................","................","................","................"]},"legs":{"stand":["................","................","................","................","................","................","................","................","................","................","................","................","................","................","....AA....AA....","....XX....XX....","................"],"step_a":["................","................","................","................","................","................","................","................","................","................","................","................","................","................","....XX....AA....","..........XX....","................"],"step_b":["................","................","................","................","................","................","................","................","................","................","................","................","................","................","....AA....XX....","....XX..........","................"],"tuck":["................","................","................","................","................","................","................","................","................","................","................","................","................","................","....XX....XX....","................","................"],"none":["................","................","................","................","................","................","................","................","................","................","................","................","................","................","................","................","................"]},"whole":{"flat":["................","................","................","................","................","................","................","................","................","................","..........EEE...","...XPSPPPFEFEE..",".XXLLLLLLLLLLXX.","XOOOMMOOOOMMOOOX","XDDAADDDDDDAADDX",".XXXXXXXXXXXXXX.","................"]},"fx":{"heart":[".R.R.","RRRRR","RRRRR",".RRR.","..R.."],"exclaim":["RR","RR","RR","RR","..","RR"],"sweat":[".B.","BBB","BBB",".B."],"spark":["..Y..","..Y..","YYYYY","..Y..","..Y.."],"zzz":["ZZZZZ","...Z.","..Z..",".Z...","ZZZZZ"],"dust":[".G.G.","G.G.G"],"note":["..BB","..B.","BBB.","BB.."],"sun":["Y.Y.Y",".YYY.","YYYYY",".YYY.","Y.Y.Y"],"petal":["EE.",".EF"],"fly":["R.R","RKR","R.R"],"drop":[".B.","BBB",".B."],"can":["...........","....ZZZ....","ZZ.Z...Z...",".ZZGGGGGZZ.","..ZGWGGGGZ.","..ZGGGGGGZ.","...ZZZZZZ.."],"rain":["B","B","B","B"],"flake":[".B.","BWB",".B."],"cloud":["....GGGG......","..GGWWWWGGG...",".GWWWWWWWWWGG.","GWWWWWWWWWWWWG","GWWWWWWWWWWWWG",".GGGGGGGGGGGG."],"moon":["..YYY.",".YYY..","YYY...","YYY...","YYY...",".YYY..","..YYY."],"gust":["GGGGGG...","......GG.","..GGGGG..",".......GG"],"puff":[".GGG.","GWWWG","GWWWG",".GGG."],"paper":["ZZZZZ","ZWWWZ","ZKKWZ","ZWWWZ","ZKKKZ","ZWWWZ","ZZZZZ"],"bug":[".KRRR.","KKRKRR","KKRRKR",".K.K.K"],"bee":["..WW..",".WWWW.","YKYKYK","YKYKY."],"sprout":["EE.EE","EFEFE",".EFE.","..F.."],"h_rock":["..XXXX..",".XOOOOX.","XOXOXOOX","XOOOOOOX","XOOOOOOX","XOOOOOOX",".XOOOOX.","..XXXX.."],"h_scissors":["XX....XX","XOX..XOX","XOOXXOOX",".XOOOOX.","..XOOX..","..XOOX..","..XOOX..","...XX..."],"h_paper":[".X.X.X..","XOXOXOX.","XOXOXOXX","XOOOOOOX","XOOOOOOX",".XOOOOX.","..XOOX..","...XX..."],"smoke":["..GGG...",".GWWWG..","GWWWWWG.","GWWWWWWG",".GWWWWG.","..GGGG.."],"gun":["ZZZZZZ..","ZKKKKZ..","ZZZZZZZZ","...ZZGGZ","...ZZ...","....ZZ.."],"flag":["RRRRRRR","RWRWRWR","RRRRRRR","RRRRRRR","Z......","Z......"],"bombL0":["...........Y....","..........YRY...","........KKKY....","......MMM.......",".....KKKKK......","....KGZZZZK.....","...KGZZZZZZK....","..KGZZZZZZZZK...",".KZGZZZZZZZZZK..",".KZZZZZZZZZZZK..",".KZZZZZZZZZZZK..",".KZZZZZZZZZZZK..",".KZZZZZZZZZZZK..","..KZZZZZZZZZK...","...KZZZZZZZK....","....KZZZZZK.....",".....KKKKK......"],"bombL1":["..........Y.....",".........YRY....","........KKKR....","......MMM.......",".....KKKKK......","....KGZZZZK.....","...KGZZZZZZK....","..KGZZZZZZZZK...",".KZGZZZZZZZZZK..",".KZZZZZZZZZZZK..",".KZZZZZZZZZZZK..",".KZZZZZZZZZZZK..",".KZZZZZZZZZZZK..","..KZZZZZZZZZK...","...KZZZZZZZK....","....KZZZZZK.....",".....KKKKK......"],"clk0":[".KKKKK.","KWWKWWK","KWWKWWK","KWWKWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clr0":[".KKKKK.","KWWRWWK","KWWRWWK","KWWRWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clk1":[".KKKKK.","KWWWWKK","KWWWKWK","KWWKWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clr1":[".KKKKK.","KWWWWRK","KWWWRWK","KWWRWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clk2":[".KKKKK.","KWWWWWK","KWWWWWK","KWWKKKK","KWWWWWK","KWWWWWK",".KKKKK."],"clr2":[".KKKKK.","KWWWWWK","KWWWWWK","KWWRRRK","KWWWWWK","KWWWWWK",".KKKKK."],"clk3":[".KKKKK.","KWWWWWK","KWWWWWK","KWWKWWK","KWWWKWK","KWWWWKK",".KKKKK."],"clr3":[".KKKKK.","KWWWWWK","KWWWWWK","KWWRWWK","KWWWRWK","KWWWWRK",".KKKKK."],"clk4":[".KKKKK.","KWWWWWK","KWWWWWK","KWWKWWK","KWWKWWK","KWWKWWK",".KKKKK."],"clr4":[".KKKKK.","KWWWWWK","KWWWWWK","KWWRWWK","KWWRWWK","KWWRWWK",".KKKKK."],"clk5":[".KKKKK.","KWWWWWK","KWWWWWK","KWWKWWK","KWKWWWK","KKWWWWK",".KKKKK."],"clr5":[".KKKKK.","KWWWWWK","KWWWWWK","KWWRWWK","KWRWWWK","KRWWWWK",".KKKKK."],"clk6":[".KKKKK.","KWWWWWK","KWWWWWK","KKKKWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clr6":[".KKKKK.","KWWWWWK","KWWWWWK","KRRRWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clk7":[".KKKKK.","KKWWWWK","KWKWWWK","KWWKWWK","KWWWWWK","KWWWWWK",".KKKKK."],"clr7":[".KKKKK.","KRWWWWK","KWRWWWK","KWWRWWK","KWWWWWK","KWWWWWK",".KKKKK."]}};
+</script>
+<script>
+(function(){
+'use strict';
+var SP=window.CLOMI_SPRITE, D=document, R=D.documentElement;
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!reduce) R.classList.add('m');
+var clamp=function(x,a,b){a=a||0;b=b===undefined?1:b;return Math.min(b,Math.max(a,x))};
+
+/* 글자 나누기: 단어 단위 줄바꿈 유지. 원문은 aria-label 로 남긴다 */
+D.querySelectorAll('[data-split]').forEach(function(el){
+  var txt=el.textContent, i=0; el.textContent='';
+  if(!el.closest('[aria-hidden="true"]')&&!el.parentNode.closest('h1'))el.setAttribute('aria-label',txt);
+  txt.split(/(\s+)/).forEach(function(part){
+    if(!part) return;
+    if(/^\s+$/.test(part)){el.appendChild(D.createTextNode(' '));return}
+    var w=D.createElement('span'); w.className='w'; w.setAttribute('aria-hidden','true');
+    Array.from(part).forEach(function(c){var s=D.createElement('span');s.className='ch';s.style.setProperty('--i',i++);s.textContent=c;w.appendChild(s)});
+    el.appendChild(w);
+  });
+});
+
+/* 첫 로고: 앱 표기 Archiplan + 위첨자 t, 글자마다 올라온 뒤 걷힌다 */
+var intro=D.getElementById('intro');
+(function(){var b=intro.querySelector('.brand'),sup=b.querySelector('sup'),t=b.firstChild.nodeValue;b.firstChild.remove();
+  Array.from(t).forEach(function(c,i){var s=D.createElement('span');s.className='ch';s.style.setProperty('--i',i);s.textContent=c;b.insertBefore(s,sup)})})();
+requestAnimationFrame(function(){requestAnimationFrame(function(){intro.classList.add('go')})});
+setTimeout(function(){intro.classList.add('done');startVideo()},reduce?900:2100);
+
+/* 스프라이트 합성 (앱 main.js 순서: legs→body→leaf→armL→armR→eyes) */
+var BASE={eyes:'open',armL:'down',armR:'down',legs:'stand',leaf:'fresh',skin:'clay'};
+function L(x,rows,pal,ox,oy,flip){if(!rows)return;for(var r=0;r<rows.length;r++){var row=rows[r];for(var c=0;c<row.length;c++){var ch=row[c];if(ch==='.')continue;x.fillStyle=pal[ch];x.fillRect(ox+(flip?row.length-1-c:c),oy+r,1,1)}}}
+function drawPet(x,P,ox,oy){var p=Object.assign({},BASE,P),pal=SP.palettes[p.skin]||SP.palettes.clay,f=!!p.flip,dy=p.dy||0;
+  L(x,SP.legs[p.legs],pal,ox,oy,f);L(x,SP.body,pal,ox,oy+dy,f);L(x,SP.leaf[p.leaf]||SP.leaf.fresh,pal,ox,oy+dy,f);
+  L(x,SP.arms[p.armL],pal,ox,oy+dy,f);L(x,SP.arms[p.armR],pal,ox,oy+dy,!f);L(x,SP.eyes[p.eyes],pal,ox+(p.edx||0),oy+dy+(p.edy||0),f)}
+function Actor(cv,gw,gh,ox,oy){cv.width=gw;cv.height=gh;this.cv=cv;this.x=cv.getContext('2d');this.ox=ox;this.oy=oy;this.key='';this.vis=true;this.pose=function(){return {}}}
+Actor.prototype.render=function(t){
+  var P=this.pose(t)||{}, pets=P.pets||[Object.assign({ox:this.ox,oy:this.oy},P)];
+  pets=pets.map(function(q){q=Object.assign({},q);
+    if(!reduce&&(q.eyes===undefined||q.eyes==='open')&&!q.noblink&&((t+(q.ph||0))%3.6)<.13)q.eyes='blink';
+    if(!reduce&&(q.leaf===undefined||q.leaf==='fresh')&&Math.floor((t+(q.ph||0))/.7)%2)q.leaf='sway';return q});
+  var key=JSON.stringify([pets,P.fx]);if(key===this.key)return;this.key=key;
+  var x=this.x;x.clearRect(0,0,this.cv.width,this.cv.height);
+  pets.forEach(function(q){drawPet(x,q,q.ox,q.oy)});
+  (P.fx||[]).forEach(function(f){var rows=SP.fx[f[0]];if(rows)L(x,rows,SP.palettes.clay,f[1],f[2],false)});
+};
+var A={};
+function mk(name,gw,gh,ox,oy){var cv=D.querySelector('[data-actor="'+name+'"]');return cv?(A[name]=new Actor(cv,gw,gh,ox,oy)):null}
+function hop(t,T,h){var p=((t/T)%1+1)%1,k=.22;if(p<k){var s=Math.sin(Math.PI*p/k);return {y:0,sx:1+.1*s,sy:1-.12*s}}var u=(p-k)/(1-k);return {y:-h*4*u*(1-u),sx:1,sy:1+Math.max(0,1-u*3)*.08}}
+function tf(el,h){el.style.transform='translateY('+h.y.toFixed(2)+'%) scale('+h.sx.toFixed(3)+','+h.sy.toFixed(3)+')'}
+var REST={y:0,sx:1,sy:1}, blink2=function(t,d){return Math.floor(t/d)%2};
+
+/* 배우들 */
+mk('logo',16,17,0,0);
+var aVfb=mk('vfb',16,17,0,0); aVfb.pose=function(t){return {armR:blink2(t,.6)?'up':'mid'}};
+var aHero=mk('hero',22,22,3,5); aHero.pose=function(t){return {armR:blink2(t,.5)?'up':'mid',fx:blink2(t,1.2)?[['spark',17,1]]:[]}};
+var aOutro=mk('outro',22,22,3,5); aOutro.pose=function(t){return {leaf:'fruit_strawberry',eyes:'happy',armR:blink2(t,.45)?'up':'mid',noblink:true}};
+var aWalk=mk('walker',16,17,0,0);
+
+/* 이야기 6장면 */
+var aStory=mk('story',24,22,4,5), story=D.getElementById('story'), stBeats=story.querySelectorAll('.beat'), notes=story.querySelectorAll('.note'), pong=D.getElementById('pong'), stB=-1, stSub=0;
+aStory.pose=function(t){
+  if(stB<=0) return {leaf:'sprout',legs:'tuck',eyes:'open'};
+  if(stB===1) return {leaf:'sprout',legs:'tuck',edy:-1,edx:blink2(t,1.6)?1:-1};
+  if(stB===2) return {eyes:'wide',edx:blink2(t,.35)?1:-1,fx:[['sweat',18,4]]};
+  if(stB===3) return {eyes:'happy',armL:'up',armR:'up',fx:[['exclaim',19,2]]};
+  if(stB===4) return {eyes:'happy',armL:'up',armR:'up',legs:'tuck',fx:[['spark',19,2]]};
+  return {leaf:'bloom',eyes:'happy',armL:'down',armR:blink2(t,.3)?'up':'mid',fx:blink2(t,.5)?[['spark',18,1],['spark',1,6]]:[['spark',19,3],['spark',2,4]]};
+};
+
+/* 빼꼼 */
+var aGiant=mk('giant',16,17,0,0), hK=1;
+aGiant.pose=function(t){return {edx:hK<.55?0:(Math.floor(t/1.3)%3)-1,armL:hK>.85?'up':'down',armR:hK>.92?'mid':'down',ph:.4}};
+
+/* 기능 8 */
+var aFeat=mk('feat',40,24,12,6), fIdx=0, fLp=0, fItems=D.querySelectorAll('.f-item'), fWords=D.querySelectorAll('.f-word'), fNav=D.querySelectorAll('.f-nav li'), fCount=D.getElementById('fCount');
+var GROW=['sprout','fresh','bud','flower','fruit_strawberry','fruit_tangerine','fruit_grape','fruit_lemon'];
+var FP=[
+  function(t){return {eyes:'wide',armR:'up',fx:[['exclaim',30,4]]}},
+  function(t){return {armR:'mid',fx:[['clk'+(Math.floor(t/.2)%8),29,5]]}},
+  function(t){return {eyes:'happy',armL:blink2(t,.5)?'up':'mid',armR:blink2(t,.5)?'mid':'up',fx:[['drop',30,6],['drop',33,10]]}},
+  function(t){return {armR:'mid',edy:1,fx:[['paper',29,8]]}},
+  function(t){var k=Math.floor(t/.45)%3;return {armL:'mid',armR:'mid',fx:[['paper',3+k,6],['paper',30,6+k]]}},
+  function(t){var k=blink2(t,.4);return {eyes:'happy',armR:'mid',fx:[['paper',29,4+k],['paper',32,8-k],['paper',4,9]]}},
+  function(t){var k=blink2(t,.3);return {eyes:'squint',armR:k?'up':'mid',fx:[['puff',30,15-k],['dust',4,20],['dust',31,20]]}},
+  function(t){return {leaf:reduce?'flower':GROW[Math.min(7,Math.floor(fLp*8))],eyes:'happy',noblink:true,fx:[['can',27,2],['drop',27,9]]}}
+];
+aFeat.pose=function(t){return FP[fIdx](t)};
+
+/* 크루 8 (두 펫: mint·sky 스킨은 앱 팔레트) */
+var aCrew=mk('crew',44,30,0,0), crew=D.getElementById('crew'), crBeats=crew.querySelectorAll('.beat'), chips=D.getElementById('chips'), crB=-1, crSub=0;
+aCrew.pose=function(t){
+  var j=blink2(t,.4), A0={ox:5,oy:13,skin:'mint',edx:1,ph:.2}, B0={ox:23,oy:13,skin:'sky',edx:-1,flip:true,ph:1.3};
+  function P(a,b,fx){return {pets:[Object.assign({},A0,a),Object.assign({},B0,b)],fx:fx||[]}}
+  switch(Math.max(0,crB)){
+    case 0: return P({eyes:'wide'},{armL:j?'up':'mid',ox:23+Math.round((1-clamp(crSub*2))*16)},[]);
+    case 1: return P({eyes:'happy'},{armL:'mid'},[['paper',21,15]]);
+    case 2: return P({},{leaf:'prop_'+'abcd'[Math.floor(t/.08)%4],legs:'tuck',oy:5+j},[]);
+    case 3: return P({eyes:'squint'},{eyes:'squint',legs:'tuck',oy:15},[]);
+    case 4: return P({eyes:'happy',armR:'up'},{armL:'mid'},[]);
+    case 5: return P({eyes:'happy'},{armL:'up'},[['heart',20,6+j]]);
+    case 6: return P({armR:'mid'},{armL:'mid'},[[j?'h_rock':'h_paper',13,8],[j?'h_scissors':'h_rock',23,8]]);
+    case 7: return P({eyes:'wide'},{eyes:'squint'},[['bombL'+j,14,0]]);
+    default: return P({armR:'mid'},{eyes:'happy'},[['paper',20,10],['spark',22,5]]);
+  }
+};
+
+/* 개인정보 옆 빼꼼 */
+var aSide=mk('side',16,17,0,0); aSide.pose=function(t){return {edx:-1,eyes:Math.floor(t/2.4)%3===2?'squint':'open'}};
+
+/* 장면 진행 */
+var vh=innerHeight, scenes=D.querySelectorAll('[data-scene]');
+function setBeats(list,b,prev){list.forEach(function(el,i){el.classList.toggle('on',i===b);el.classList.toggle('out',i===prev&&i!==b)})}
+var featHop=-9, heroSay=D.getElementById('heroSay'), heroSaid=false;
+function setFeat(i){if(i===fIdx&&fItems[i].classList.contains('on'))return;fIdx=i;
+  fItems.forEach(function(el,k){el.classList.toggle('on',k===i);el.classList.toggle('up',k<i)});
+  fWords.forEach(function(el,k){el.classList.toggle('on',k===i)});fNav.forEach(function(el,k){el.classList.toggle('on',k===i)});
+  fCount.textContent=(i+1)+' / '+fItems.length+'  '+fNav[i].textContent; featHop=performance.now()/1000}
+function seqIdx(r,n,p){if(r.top>vh*.4)return -1;return Math.min(n-1,Math.floor(p*n))}
+function scenesUpdate(){
+  scenes.forEach(function(el){
+    var r=el.getBoundingClientRect(), name=el.dataset.scene;
+    if(name==='video'){el.style.setProperty('--p',clamp(-r.top/r.height).toFixed(4));return}
+    if(name==='hero'){el.style.setProperty('--p',clamp((vh-r.top)/(vh+r.height)).toFixed(4));if(!heroSaid&&r.top<vh*.3){heroSaid=true;setTimeout(function(){heroSay.classList.add('on')},500)}return}
+    if(name==='privacy'){el.style.setProperty('--k',clamp((vh-r.top)/(vh*.9)).toFixed(4));return}
+    var p=clamp(-r.top/(r.height-vh));
+    if(name==='story'){var n=stBeats.length,b=seqIdx(r,n,p);stSub=p*n-b;if(b!==stB){var pv=stB;stB=b;setBeats(stBeats,b,pv);story.classList.toggle('tidy',b===5)}
+      notes.forEach(function(e,i){e.classList.toggle('on',b===3||b===4||(b===2&&stSub>i*.15))});
+      pong.classList.toggle('on',b===4&&stSub>.35)}
+    else if(name==='crew'){var n2=crBeats.length,b2=seqIdx(r,n2,p);crSub=p*n2-b2;if(b2!==crB){var pv2=crB;crB=b2;setBeats(crBeats,b2,pv2)}chips.classList.toggle('on',b2===4)}
+    else if(name==='hello'){hK=clamp(p/.6);el.style.setProperty('--k',hK.toFixed(4));
+      var hs=el.querySelectorAll('h2 [data-split]');hs[0].classList.toggle('on',r.top<vh*.5);hs[1].classList.toggle('on',p>.5)}
+    else if(name==='feat'){var n3=fItems.length,q=p*n3,i=Math.min(n3-1,Math.floor(q));fLp=clamp(q-i);el.style.setProperty('--lp',fLp.toFixed(4));setFeat(i)}
+  });
+}
+
+if(reduce){
+  stB=5;crB=7;story.classList.add('tidy');fItems.forEach(function(el){el.classList.add('on')});
+  heroSay.classList.add('on');
+  var wk=D.getElementById('walker');wk.classList.add('on');wk.style.transform='translateX(12px)';
+  aWalk.pose=function(){return {legs:'tuck'}};
+  Object.keys(A).forEach(function(k){A[k].render(0)});
+} else {
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.2});
+  D.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
+  var vio=new IntersectionObserver(function(es){es.forEach(function(e){var a=e.target._actor;if(a)a.vis=e.isIntersecting})});
+  Object.keys(A).forEach(function(k){if(k==='walker')return;A[k].cv._actor=A[k];vio.observe(A[k].cv)});
+
+  /* 걷는 클로미: 화면 아래를 오가며 스크롤 방향을 따라 뛴다. 누를 수 없다(pointer-events:none) */
+  var wEl=D.getElementById('walker'), wSay=D.getElementById('wSay'), wc=wEl.querySelector('canvas');
+  var W={x:24,dir:1,mode:'walk',until:5,run:0,lastY:scrollY,sayUntil:0}, said={};
+  var zones=D.querySelectorAll('[data-nowalk]'), sayers=D.querySelectorAll('[data-say]'), hdr=D.getElementById('hdr');
+  aWalk.pose=function(t){
+    if(W.mode==='idle')return {legs:'tuck',edx:blink2(t,1.5)?1:-1};
+    return {legs:blink2(t,W.run>0?.1:.18)?'step_a':'step_b',edx:W.dir,armL:W.run>0?'mid':'down',armR:W.run>0?'mid':'down',noblink:W.run>0}};
+  var lastT=performance.now()/1000;
+  function loop(){
+    var now=performance.now()/1000, dt=Math.min(.05,now-lastT); lastT=now;
+    scenesUpdate();
+    if(aHero.vis)tf(aHero.cv,hop(now,1.5,7));
+    if(aVfb.vis)tf(aVfb.cv,hop(now,1.2,6));
+    if(aOutro.vis)tf(aOutro.cv,hop(now,1.1,6));
+    if(aStory.vis)tf(aStory.cv,stB===3?hop(now,.6,12):stB===4?{y:-30*clamp(stSub*1.6)*(1-clamp((stSub-.6)*2.5)),sx:1,sy:1}:stB===5?hop(now,.9,5):REST);
+    if(aFeat.vis){var ft=now-featHop;tf(aFeat.cv,ft<.7?hop(ft,.7,10):REST)}
+    var y=scrollY, dy=y-W.lastY; W.lastY=y;
+    if(Math.abs(dy)>3){W.dir=dy>0?1:-1;W.run=.45;W.mode='walk'}
+    W.run=Math.max(0,W.run-dt);
+    if(now>W.until){if(W.mode==='walk'){W.mode='idle';W.until=now+1.2+Math.random()*1.6}else{W.mode='walk';W.until=now+4+Math.random()*5;if(Math.random()<.4)W.dir*=-1}}
+    var maxX=innerWidth-wEl.offsetWidth-8;
+    if(W.mode==='walk'){W.x+=W.dir*(W.run>0?150:36)*dt;if(W.x>maxX){W.x=maxX;W.dir=-1}if(W.x<8){W.x=8;W.dir=1}}
+    var hidden=false; zones.forEach(function(z){var r=z.getBoundingClientRect();if(r.top<vh*.6&&r.bottom>vh*.6)hidden=true});
+    wEl.classList.toggle('on',!hidden);
+    wEl.style.transform='translateX('+W.x.toFixed(1)+'px)';
+    tf(wc,W.mode==='walk'?{y:blink2(now,W.run>0?.1:.18)*-4,sx:1,sy:1}:REST);
+    if(!hidden)sayers.forEach(function(s){var r=s.getBoundingClientRect(),k=s.id;if(!said[k]&&r.top<vh*.5&&r.bottom>vh*.5){said[k]=1;wSay.textContent=s.dataset.say;wSay.classList.add('on');W.sayUntil=now+2.8}});
+    if(W.sayUntil&&now>W.sayUntil){wSay.classList.remove('on');W.sayUntil=0}
+    if(Math.abs(dy)>4)hdr.classList.toggle('hide',dy>0&&y>vh*.5);
+    Object.keys(A).forEach(function(k){var a=A[k];if(a.vis)a.render(now)});
+    requestAnimationFrame(loop);
+  }
+  addEventListener('resize',function(){vh=innerHeight});
+  scenesUpdate(); requestAnimationFrame(loop);
+}
+
+/* 영상: 로고가 걷히면 소리 없이 바로 재생(반복). 모션 끔이면 자동 재생 대신 재생 단추 */
+var v=D.getElementById('promo'),f=D.getElementById('vf');
+function ok(){f.classList.add('has')}
+v.addEventListener('loadeddata',ok);
+v.querySelector('source').addEventListener('error',function(){f.classList.remove('has')});
+if(v.readyState>=2)ok();
+if(reduce){v.removeAttribute('autoplay');v.autoplay=false;v.controls=true;try{v.pause()}catch(e){}}
+function startVideo(){if(reduce)return;v.muted=true;var pr=v.play&&v.play();if(pr&&pr.catch)pr.catch(function(){})}
+window.__ready=true;
+})();
+</script>
+</body>
+</html>
