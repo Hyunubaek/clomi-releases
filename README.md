@@ -30,6 +30,8 @@
 
 ## 설치
 
+[설치 페이지](https://hyunubaek.github.io/clomi-releases/)에서 단추를 누르면 설치 파일을 바로 받습니다.
+
 1. [최신 릴리스](https://github.com/Hyunubaek/clomi-releases/releases/latest)에서 `Clomi_x.y.z_x64-setup.exe`를 내려받아 실행합니다.
 2. "Windows의 PC 보호" 창이 나오면 [추가 정보] → [실행]을 누릅니다. 아직 코드 서명 인증서가 없어서 나오는 안내입니다.
 3. 관리자 권한 없이 내 계정에만 설치됩니다. Windows 11(64비트)에서 확인했습니다.
