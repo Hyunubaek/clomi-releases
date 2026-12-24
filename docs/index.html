@@ -192,11 +192,12 @@ header nav a{text-decoration:none;color:var(--mute)}header nav a:hover{color:var
 footer{padding:28px var(--pad) 110px;color:var(--mute);font-size:14px;text-align:center;border-top:1px solid var(--line)}
 
 /* 걷는 클로미 */
-.walker{position:fixed;left:0;bottom:6px;z-index:25;width:64px;pointer-events:none;opacity:0;transition:opacity .35s}
-.walker.on{opacity:1}
+.walker{position:fixed;left:0;bottom:-4px;z-index:25;width:64px;padding:0;border:0;border-radius:12px;background:none;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.walker.on{opacity:1;visibility:visible;transition:opacity .35s}
 .walker canvas{width:100%;height:auto;transform-origin:50% 100%}
 .walker .say{left:50%;bottom:100%;transform:translate(-30%,6px);box-shadow:0 0 0 2px var(--paper)}
 .walker .say.on{transform:translate(-30%,0)}
+.walker .say.clip{visibility:hidden}
 
 /* 정적(모션 끔·JS 없음): 고정 장면을 풀어 차례로 보인다 */
 html:not(.m) .story,html:not(.m) .crew,html:not(.m) .hello,html:not(.m) .feat{height:auto}
@@ -243,7 +244,7 @@ html:not(.m) .vframe{transform:none;opacity:1}
   .meta dt{padding-bottom:0}.meta dd{border-top:0;padding-top:6px}
   .side{width:62vw;top:auto;bottom:-6vw;transform:translate(calc(56% - var(--k,1)*16%),0) rotate(-90deg)}
   html:not(.m) .side{transform:translate(40%,0) rotate(-90deg)}
-  .walker{width:48px}
+  .walker{width:48px;bottom:-3px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -257,6 +258,7 @@ html:not(.m) .vframe{transform:none;opacity:1}
   <nav aria-label="페이지 안 이동"><a href="#features">기능</a><a href="#crew">크루</a><a href="#install">설치</a><a href="#privacy">개인정보</a></nav>
   <a class="cta-s" href="#install">설치</a>
 </header>
+<button type="button" class="walker" id="walker" aria-label="클로미를 눌러 기능 소개 보기"><span class="say" id="wSay" aria-hidden="true"></span><canvas class="px" data-actor="walker" aria-hidden="true"></canvas></button>
 
 <main id="main">
 <!-- 1. 영상: 들어오면 가운데에서 바로 재생 -->
@@ -320,10 +322,10 @@ html:not(.m) .vframe{transform:none;opacity:1}
 <section class="feat" id="features" data-scene="feat" data-say="기능 구경해요!" aria-label="기능">
   <div class="pin">
     <div class="f-words" aria-hidden="true">
-      <div class="f-word"><span>일정</span></div><div class="f-word"><span>예약</span></div><div class="f-word"><span>알람</span></div><div class="f-word"><span>메모</span></div>
+      <div class="f-word"><span>일정</span></div><div class="f-word"><span>달력</span></div><div class="f-word"><span>변환</span></div><div class="f-word"><span>예약</span></div><div class="f-word"><span>알람</span></div><div class="f-word"><span>메모</span></div>
       <div class="f-word"><span>파일</span></div><div class="f-word"><span>PDF</span></div><div class="f-word"><span>정리</span></div><div class="f-word"><span>화분</span></div>
     </div>
-    <h2 class="f-head">클로미가 도와주는 일</h2>
+    <h2 class="f-head" tabindex="-1">클로미가 도와주는 일</h2>
     <div class="f-item"><h3>회의 시간, 클로미가 먼저 알려 드려요</h3><p>구글 캘린더를 연결하면 오늘 일정과 빈 시간을 알려 주고, 시작 전에 말풍선을 띄워 줘요.</p></div>
     <div class="f-item"><h3>달력을 한눈에, 일정은 날짜만 적어 추가</h3><p>"달력"이라고 하면 이번 달 일정이 창으로 떠요. 날짜를 적어 새 일정도 넣을 수 있어요.</p></div>
     <div class="f-item"><h3>그림·PDF는 끌어다 놓으면 형식 변환</h3><p>사진 형식을 바꾸거나 그림을 PDF로, PDF를 그림으로 바꿔 줘요. 파일을 클로미에게 끌어다 놓기만 하면 돼요.</p></div>
@@ -335,7 +337,7 @@ html:not(.m) .vframe{transform:none;opacity:1}
     <div class="f-item"><h3>지저분한 PC도 한 번에 정리해요</h3><p>임시 파일은 지우기 전에 물어보고, 창 정리는 메신저와 메모는 두고 작업 창만 모아 줘요. 되돌리기도 돼요.</p></div>
     <div class="f-item"><h3>퇴근이 가까워질수록 머리 위 화분이 자라요</h3><p>새싹에서 잎, 꽃봉오리, 꽃, 열매로 크다가 퇴근을 넘기면 시들어요. 열매는 딸기, 귤, 포도, 레몬이 날짜마다 바뀌어요.</p></div>
     <div class="f-pet" aria-hidden="true"><canvas class="px" data-actor="feat"></canvas></div>
-    <ol class="f-nav" aria-hidden="true"><li>일정 알림</li><li>예약</li><li>목적 알람</li><li>메모</li><li>파일 이름</li><li>PDF</li><li>PC 정리</li><li>퇴근 화분</li></ol>
+    <ol class="f-nav" aria-hidden="true"><li>일정 알림</li><li>달력</li><li>형식 변환</li><li>예약</li><li>목적 알람</li><li>메모</li><li>파일 이름</li><li>PDF</li><li>PC 정리</li><li>퇴근 화분</li></ol>
     <span class="f-count" id="fCount" aria-hidden="true"></span>
   </div>
 </section>
@@ -410,8 +412,6 @@ html:not(.m) .vframe{transform:none;opacity:1}
 </section>
 </main>
 <footer>클로미 · 개인이 만든 무료 프로그램 · Google, Microsoft와 관계가 없습니다.</footer>
-
-<div class="walker" id="walker" aria-hidden="true"><span class="say" id="wSay"></span><canvas class="px" data-actor="walker"></canvas></div>
 
 <script>
 // 앱 src/sprite.js(tools/gen_sprite.py 생성) 내용 그대로, 공백만 줄임
@@ -490,11 +490,13 @@ aStory.pose=function(t){
 var aGiant=mk('giant',16,17,0,0), hK=1;
 aGiant.pose=function(t){return {edx:hK<.55?0:(Math.floor(t/1.3)%3)-1,armL:hK>.85?'up':'down',armR:hK>.92?'mid':'down',ph:.4}};
 
-/* 기능 8 */
+/* 기능 10 */
 var aFeat=mk('feat',40,24,12,6), fIdx=0, fLp=0, fItems=D.querySelectorAll('.f-item'), fWords=D.querySelectorAll('.f-word'), fNav=D.querySelectorAll('.f-nav li'), fCount=D.getElementById('fCount');
 var GROW=['sprout','fresh','bud','flower','fruit_strawberry','fruit_tangerine','fruit_grape','fruit_lemon'];
 var FP=[
   function(t){return {eyes:'wide',armR:'up',fx:[['exclaim',30,4]]}},
+  function(t){return {armR:'up',edy:-1,fx:[['paper',29,4]]}},
+  function(t){return {armL:'mid',armR:'mid',fx:[[blink2(t,.6)?'paper':'spark',30,7]]}},
   function(t){return {armR:'mid',fx:[['clk'+(Math.floor(t/.2)%8),29,5]]}},
   function(t){return {eyes:'happy',armL:blink2(t,.5)?'up':'mid',armR:blink2(t,.5)?'mid':'up',fx:[['drop',30,6],['drop',33,10]]}},
   function(t){return {armR:'mid',edy:1,fx:[['paper',29,8]]}},
@@ -552,24 +554,90 @@ function scenesUpdate(){
   });
 }
 
+/* 걷는 클로미: 누르면 기능 소개로 간다. 화면 아래 글·단추가 있는 자리는 피한다 */
+var wEl=D.getElementById('walker'), wSay=D.getElementById('wSay'), wc=wEl.querySelector('canvas'), feat=D.getElementById('features');
+var W={x:24,dir:1,mode:'walk',until:5,run:0,lastY:scrollY,sayUntil:0,react:-9,boxes:[],boxAt:0,moveAt:0};
+var zones=D.querySelectorAll('[data-nowalk]'), range=D.createRange(), canHover=matchMedia('(hover: hover)').matches;
+var texts=D.querySelectorAll('main h1,main h2,main h3,main p,main li,main dt,main dd,main summary,main a,main .file,main .note,main .chips span,main .say,main .f-count,main .scroll-cue,footer');
+/* 세로 범위 top~bottom 에 걸친 글·단추의 가로 구간 */
+function textBoxes(top,bottom){
+  var out=[];
+  function add(q){if(q.width&&q.bottom>top&&q.top<bottom)out.push([q.left,q.right])}
+  texts.forEach(function(el){
+    var r=el.getBoundingClientRect();
+    if(r.bottom<=top-40||r.top>=bottom+40)return;
+    if(el.checkVisibility&&!el.checkVisibility({opacityProperty:true,visibilityProperty:true}))return;
+    if(el.matches('.btn,.note,.chips span'))add(r);
+    range.selectNodeContents(el);Array.prototype.forEach.call(range.getClientRects(),add);
+  });
+  return out;
+}
+function clear(x,w,boxes){return boxes.every(function(b){return x+w<=b[0]-4||x>=b[1]+4})}
+/* x 에서 가장 가까운 빈자리. 없으면 null */
+function freeSpot(x,w,boxes,maxX){
+  if(clear(x,w,boxes))return x;
+  var best=null;
+  boxes.forEach(function(b){[b[0]-4-w,b[1]+4].forEach(function(c){if(c>=8&&c<=maxX&&clear(c,w,boxes)&&(best===null||Math.abs(c-x)<Math.abs(best-x)))best=c})});
+  return best;
+}
+/* 자리를 정하고 보일지 정한다. step: 이번에 걸으려는 거리 */
+function place(now,step){
+  var w=wEl.offsetWidth, maxX=innerWidth-w-8, focused=wEl.matches(':focus-visible'), hidden=false;
+  if(now>=W.boxAt){W.boxes=textBoxes(innerHeight-wEl.offsetHeight,innerHeight);W.boxAt=now+.1}
+  zones.forEach(function(z){var r=z.getBoundingClientRect();if(r.top<vh*.6&&r.bottom>vh*.6)hidden=true});
+  W.x=clamp(W.x,8,maxX);
+  if(!focused){
+    if(clear(W.x,w,W.boxes)){
+      var nx=W.x+step;
+      if(step&&(nx>maxX||nx<8||!clear(nx,w,W.boxes)))W.dir*=-1; else W.x=nx;
+    } else {
+      var spot=freeSpot(W.x,w,W.boxes,maxX);
+      if(spot===null)hidden=true;
+      else {if(wEl.classList.contains('on'))W.moveAt=now+.35; if(now<W.moveAt)hidden=true; else W.x=spot}
+    }
+  } else hidden=false;
+  wEl.classList.toggle('on',!hidden);
+  wEl.style.transform='translateX('+W.x.toFixed(1)+'px)';
+  /* 말풍선: 화면 밖으로 나가면 안으로 밀고, 글을 덮게 되면 감춘다 */
+  wSay.style.marginLeft='';
+  if(wSay.classList.contains('on')){
+    var s=wSay.getBoundingClientRect(), sx=Math.max(8-s.left,0)+Math.min(innerWidth-8-s.right,0);
+    wSay.style.marginLeft=sx+'px';
+    wSay.classList.toggle('clip',!focused&&!clear(s.left+sx,s.width,textBoxes(s.top,s.bottom)));
+  }
+}
+function say(text,now,sec){wSay.textContent=text;wSay.classList.add('on');W.sayUntil=now+sec}
+wEl.addEventListener('click',function(e){
+  var now=performance.now()/1000;
+  W.react=now; say(feat.dataset.say,now,1.8);
+  if(e.detail===0)feat.querySelector('.f-head').focus({preventScroll:true}); /* 키보드로 누르면 초점도 옮긴다 */
+  setTimeout(function(){feat.scrollIntoView({behavior:reduce?'auto':'smooth'})},reduce?0:450);
+});
+function happy(){return {eyes:'happy',armL:'up',armR:'up',noblink:true}}
+
 if(reduce){
   stB=5;crB=7;story.classList.add('tidy');fItems.forEach(function(el){el.classList.add('on')});
   heroSay.classList.add('on');
-  var wk=D.getElementById('walker');wk.classList.add('on');wk.style.transform='translateX(12px)';
-  aWalk.pose=function(){return {legs:'tuck'}};
+  W.x=12;
+  aWalk.pose=function(t){return t-W.react<1.2?happy():{}};
   Object.keys(A).forEach(function(k){A[k].render(0)});
+  setInterval(function(){
+    var now=performance.now()/1000;
+    if(W.sayUntil&&now>W.sayUntil){wSay.classList.remove('on');W.sayUntil=0}
+    place(now,0); aWalk.render(now);
+  },150);
 } else {
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.2});
   D.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
   var vio=new IntersectionObserver(function(es){es.forEach(function(e){var a=e.target._actor;if(a)a.vis=e.isIntersecting})});
   Object.keys(A).forEach(function(k){if(k==='walker')return;A[k].cv._actor=A[k];vio.observe(A[k].cv)});
 
-  /* 걷는 클로미: 화면 아래를 오가며 스크롤 방향을 따라 뛴다. 누를 수 없다(pointer-events:none) */
-  var wEl=D.getElementById('walker'), wSay=D.getElementById('wSay'), wc=wEl.querySelector('canvas');
-  var W={x:24,dir:1,mode:'walk',until:5,run:0,lastY:scrollY,sayUntil:0}, said={};
-  var zones=D.querySelectorAll('[data-nowalk]'), sayers=D.querySelectorAll('[data-say]'), hdr=D.getElementById('hdr');
+  /* 화면 아래를 오가며 스크롤 방향을 따라 뛴다. 마우스를 올리거나 초점이 있으면 멈춰 선다 */
+  var said={}, sayers=D.querySelectorAll('[data-say]'), hdr=D.getElementById('hdr');
+  var stopped=function(){return (canHover&&wEl.matches(':hover'))||wEl.matches(':focus-visible')};
   aWalk.pose=function(t){
-    if(W.mode==='idle')return {legs:'tuck',edx:blink2(t,1.5)?1:-1};
+    if(t-W.react<.7)return happy();
+    if(W.mode==='idle'||stopped())return {edx:blink2(t,1.5)?1:-1,armR:Math.floor(t/.3)%6<3?(blink2(t,.3)?'up':'mid'):'down'};
     return {legs:blink2(t,W.run>0?.1:.18)?'step_a':'step_b',edx:W.dir,armL:W.run>0?'mid':'down',armR:W.run>0?'mid':'down',noblink:W.run>0}};
   var lastT=performance.now()/1000;
   function loop(){
@@ -584,13 +652,10 @@ if(reduce){
     if(Math.abs(dy)>3){W.dir=dy>0?1:-1;W.run=.45;W.mode='walk'}
     W.run=Math.max(0,W.run-dt);
     if(now>W.until){if(W.mode==='walk'){W.mode='idle';W.until=now+1.2+Math.random()*1.6}else{W.mode='walk';W.until=now+4+Math.random()*5;if(Math.random()<.4)W.dir*=-1}}
-    var maxX=innerWidth-wEl.offsetWidth-8;
-    if(W.mode==='walk'){W.x+=W.dir*(W.run>0?150:36)*dt;if(W.x>maxX){W.x=maxX;W.dir=-1}if(W.x<8){W.x=8;W.dir=1}}
-    var hidden=false; zones.forEach(function(z){var r=z.getBoundingClientRect();if(r.top<vh*.6&&r.bottom>vh*.6)hidden=true});
-    wEl.classList.toggle('on',!hidden);
-    wEl.style.transform='translateX('+W.x.toFixed(1)+'px)';
-    tf(wc,W.mode==='walk'?{y:blink2(now,W.run>0?.1:.18)*-4,sx:1,sy:1}:REST);
-    if(!hidden)sayers.forEach(function(s){var r=s.getBoundingClientRect(),k=s.id;if(!said[k]&&r.top<vh*.5&&r.bottom>vh*.5){said[k]=1;wSay.textContent=s.dataset.say;wSay.classList.add('on');W.sayUntil=now+2.8}});
+    var still=stopped()||now-W.react<.7;
+    place(now,W.mode==='walk'&&!still?W.dir*(W.run>0?150:36)*dt:0);
+    sayers.forEach(function(s){var r=s.getBoundingClientRect(),k=s.id;if(wEl.classList.contains('on')&&!said[k]&&r.top<vh*.5&&r.bottom>vh*.5){said[k]=1;say(s.dataset.say,now,2.8)}});
+    tf(wc,now-W.react<.55?hop(now-W.react,.55,28):W.mode==='walk'&&!still?{y:blink2(now,W.run>0?.1:.18)*-6,sx:1,sy:1}:REST);
     if(W.sayUntil&&now>W.sayUntil){wSay.classList.remove('on');W.sayUntil=0}
     if(Math.abs(dy)>4)hdr.classList.toggle('hide',dy>0&&y>vh*.5);
     Object.keys(A).forEach(function(k){var a=A[k];if(a.vis)a.render(now)});
