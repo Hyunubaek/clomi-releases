@@ -75,7 +75,7 @@
 | 항목 | 내용 |
 |---|---|
 | 맡는 곳(수탁자, 이전받는 자) | Google LLC와 계열사(Firebase). 주소: 1600 Amphitheatre Parkway, Mountain View, CA 94043, 미국 |
-| 연락처 | googlekrsupport@google.com. Google의 국내대리인: 구글코리아 유한회사, 02-531-9000, data-access-requests@google.com |
+| 연락처 | googlekrsupport@google.com |
 | 맡기는 일 | 로그인 확인, 크루 데이터의 저장과 전달 |
 | 나가는 정보 | 구글 이메일 주소, 로그인 계정 고유 번호, 내 이름, 신청 시각과 마지막 접속 시각, 연결 허락·거절 여부, 제작자가 막은 이메일 주소, 접속 IP와 접속 프로그램 정보, 암호화한 크루 글·사진·투표·게임 내용과 그 올린 계정·시각·크기, 크루 명단 정보(아래 "잠긴 크루 자세히"의 "서버가 아는 것") |
 | 나라 | 미국(로그인 계정), 싱가포르(크루 데이터 저장). Google은 약관에 따라 Google이나 재위탁 업체의 시설이 있는 다른 나라에서도 처리할 수 있습니다([재위탁 업체 목록](https://firebase.google.com/terms/subprocessors)) |
