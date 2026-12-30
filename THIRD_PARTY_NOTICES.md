@@ -1,12 +1,12 @@
 # Third-party notices
 
-Archiplant is built with the open-source components listed below. Each component remains under its own licence.
-Where a component offers a choice of licences (for example "MIT OR Apache-2.0"), Archiplant uses it under the MIT licence unless only another applies.
+Clomi is built with the open-source components listed below. Each component remains under its own licence.
+Where a component offers a choice of licences (for example "MIT OR Apache-2.0"), Clomi uses it under the MIT licence unless only another applies.
 
 ## Other software
 
 - Microsoft Edge WebView2 Runtime: used to draw the window. Part of Windows 11; distributed by Microsoft under its own terms.
-- qpdf 12.2.0 (Apache-2.0, https://github.com/qpdf/qpdf): the unmodified program files (qpdf.exe, qpdf30.dll) are installed in the "qpdf" folder next to Archiplant and run for the PDF tools. The licence text is in that folder (LICENSE-APACHE-2.0.txt). The qpdf Windows build links further libraries (such as zlib and a JPEG library); see the qpdf project for their notices.
+- qpdf 12.2.0 (Apache-2.0, https://github.com/qpdf/qpdf): the unmodified program files (qpdf.exe, qpdf30.dll) are installed in the "qpdf" folder next to Clomi and run for the PDF tools. The licence text is in that folder (LICENSE-APACHE-2.0.txt). The qpdf Windows build links further libraries (such as zlib and a JPEG library); see the qpdf project for their notices.
 - Microsoft Visual C++ Runtime (msvcp140*.dll, vcruntime140*.dll, concrt140.dll): shipped with qpdf in the same folder; redistributable files of Microsoft Visual Studio, under Microsoft's terms.
 - NSIS (zlib/libpng licence, https://nsis.sourceforge.io): used to build the installer.
 
